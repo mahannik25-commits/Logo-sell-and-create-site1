@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوگو شاپ</title>
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Font + Icons -->
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Vazirmatn','sans-serif'] },
+      colors: {
+        primary:'#6366f1',
+        accent:'#ec4899'
+      }
+    }
+  }
+}
+</script>
+
+<style>
+.line-clamp-1{-webkit-line-clamp:1}
+.line-clamp-2{-webkit-line-clamp:2}
+.line-clamp-1,.line-clamp-2{
+ display:-webkit-box;
+ -webkit-box-orient:vertical;
+ overflow:hidden;
+}
+</style>
+</head>
+
+<body class="bg-gray-50 font-sans min-h-screen flex flex-col">
+
+<!-- NAV -->
+<nav class="bg-white shadow sticky top-0 z-50">
+<div class="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center">
+<div class="flex items-center gap-2">
+<i data-lucide="pen-tool" class="text-primary"></i>
+<b class="text-xl">لوگو شاپ</b>
+</div>
+<button onclick="toggleCart()" class="relative">
+<i data-lucide="shopping-cart"></i>
+<span id="cart-count" class="absolute -top-2 -right-2 bg-accent text-white text-xs w-5 h-5 flex items-center justify-center rounded-full scale-0">0</span>
+</button>
+</div>
+</nav>
+
+<!-- HERO -->
+<header class="bg-white border-b">
+<div class="max-w-4xl mx-auto p-6 text-center">
+<h1 class="text-3xl font-bold mb-2">گالری لوگو</h1>
+<p class="mb-4 text-gray-600">لوگو اضافه کن، حذف کن، سفارش بده</p>
+
+<p class="mb-2 font-medium">برای ثبت سفارش های خود به کانال تلگرام ما مراجعه کنید</p>
+<a href="https://t.me/Logo_design103" target="_blank"
+class="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-xl font-bold">
+کانال تلگرام
+<i data-lucide="arrow-up-right"></i>
+</a>
+</div>
+</header>
+
+<!-- MAIN -->
+<main class="flex-grow max-w-7xl mx-auto p-4 w-full">
+
+<!-- ADD FORM -->
+<section class="mb-10">
+<h2 class="text-xl font-bold mb-4">افزودن لوگو</h2>
+
+<form id="add-form" class="grid gap-3 md:grid-cols-2">
+<input id="new-title" placeholder="عنوان" class="border p-2 rounded">
+<input id="new-price" type="number" placeholder="قیمت (تومان)" class="border p-2 rounded">
+<input id="new-description" placeholder="توضیح" class="border p-2 rounded md:col-span-2">
+
+<!-- 🔥 انتخاب عکس از حافظه -->
+<input id="new-image" type="file" accept="image/*"
+class="border p-2 rounded md:col-span-2">
+
+<button class="bg-accent text-white py-2 rounded md:col-span-2">
+افزودن لوگو
+</button>
+</form>
+</section>
+
+<!-- GRID -->
+<section>
+<h2 class="text-xl font-bold mb-4">لوگوها</h2>
+<div id="product-grid" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+</section>
+
+</main>
+
+<!-- CART -->
+<div id="cart-modal" class="fixed inset-0 hidden z-50">
+<div class="absolute inset-0 bg-black/50" onclick="toggleCart()"></div>
+<div class="absolute left-0 top-0 h-full w-80 bg-white p-4 flex flex-col">
+<h3 class="font-bold mb-4">سبد خرید</h3>
+<ul id="cart-items" class="flex-grow divide-y"></ul>
+<p id="cart-total" class="font-bold mt-4">0 تومان</p>
+<button onclick="checkoutToTelegram()" class="mt-4 bg-[#229ED9] text-white py-2 rounded">
+ارسال به تلگرام
+</button>
+</div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-5 left-5 bg-gray-900 text-white px-4 py-2 rounded opacity-0 transition">
+<span id="toast-message"></span>
+</div>
+
+<script>
+let products = JSON.parse(localStorage.getItem('products')||'[]');
+let cart=[];
+
+const grid=document.getElementById('product-grid');
+
+function formatPrice(p){return new Intl.NumberFormat('fa-IR').format(p)+' تومان'}
+
+function renderProducts(){
+grid.innerHTML='';
+if(!products.length){
+grid.innerHTML='<p class="text-gray-500 col-span-full text-center">چیزی اضافه نشده</p>';return;
+}
+products.forEach((p,i)=>{
+grid.innerHTML+=`
+<div class="bg-white rounded-xl shadow overflow-hidden flex flex-col">
+<div class="h-40 bg-gray-100 flex items-center justify-center">
+${p.image?`<img src="${p.image}" class="h-full w-full object-contain">`:`<i data-lucide="image"></i>`}
+</div>
+<div class="p-4 flex-grow">
+<b class="line-clamp-1">${p.title}</b>
+<p class="text-sm text-gray-600 line-clamp-2">${p.description||''}</p>
+<span class="text-accent font-bold block mt-2">${formatPrice(p.price)}</span>
+</div>
+<div class="flex gap-2 p-4">
+<button onclick="addToCart(${i})" class="flex-1 border rounded py-1">افزودن</button>
+<button onclick="removeProduct(${i})" class="flex-1 border border-red-500 text-red-500 rounded py-1">حذف</button>
+</div>
+</div>`;
+});
+lucide.createIcons();
+}
+
+function addToCart(i){
+cart.push(products[i]);
+updateCart();
+toast('اضافه شد');
+}
+
+function removeProduct(i){
+products.splice(i,1);
+localStorage.setItem('products',JSON.stringify(products));
+renderProducts();
+toast('حذف شد');
+}
+
+function updateCart(){
+document.getElementById('cart-count').classList.toggle('scale-0',!cart.length);
+document.getElementById('cart-count').innerText=cart.length;
+document.getElementById('cart-items').innerHTML=
+cart.map(i=>`<li class="py-2">${i.title}</li>`).join('');
+document.getElementById('cart-total').innerText=
+formatPrice(cart.reduce((s,i)=>s+Number(i.price),0));
+}
+
+function toggleCart(){
+document.getElementById('cart-modal').classList.toggle('hidden');
+}
+
+function checkoutToTelegram(){
+let msg='سفارش:\n\n';
+cart.forEach((i,n)=>msg+=`${n+1}. ${i.title}\n`);
+navigator.clipboard.writeText(msg);
+window.open('https://t.me/Logo_design103','_blank');
+}
+
+function toast(t){
+const el=document.getElementById('toast');
+document.getElementById('toast-message').innerText=t;
+el.classList.remove('opacity-0');
+setTimeout(()=>el.classList.add('opacity-0'),2500);
+}
+
+document.getElementById('add-form').onsubmit=e=>{
+e.preventDefault();
+const title=new-title.value.trim();
+const price=new-price.value;
+const desc=new-description.value;
+const file=new-image.files[0];
+if(!title||!price)return toast('عنوان و قیمت لازم است');
+
+if(file){
+const r=new FileReader();
+r.onload=()=>{
+products.push({title,price,description:desc,image:r.result});
+localStorage.setItem('products',JSON.stringify(products));
+renderProducts(); e.target.reset(); toast('اضافه شد');
+}
+r.readAsDataURL(file);
+}else{
+products.push({title,price,description:desc,image:''});
+localStorage.setItem('products',JSON.stringify(products));
+renderProducts(); e.target.reset(); toast('اضافه شد');
+}
+}
+
+renderProducts();
+lucide.createIcons();
+</script>
+
+</body>
+</html>
